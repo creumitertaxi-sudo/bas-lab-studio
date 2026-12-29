@@ -1,0 +1,1419 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BassLab Studio" />
+  <title>BassLab Studio • Editor de Vídeo e Tablaturas de Baixo</title>
+
+  <!-- Fontes: Inter e JetBrains Mono para tablaturas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#09090b',
+              panel: '#121216',
+              card: '#18181e',
+              border: '#272730',
+              accent: '#ff5e3a',
+              gold: '#facc15',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar estilizada de estúdio */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #121216; }
+    ::-webkit-scrollbar-thumb { background: #2e2e3a; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ff5e3a; }
+
+    /* Estilos de impressão / PDF profissional */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+      }
+      .no-print { display: none !important; }
+      #print-sheet {
+        display: block !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+      #print-sheet pre, #print-sheet code {
+        color: #111827 !important;
+        background: #f4f4f5 !important;
+        border: 1px solid #d4d4d8 !important;
+      }
+      #print-sheet .print-accent {
+        color: #c2410c !important;
+      }
+      #print-sheet .print-badge {
+        background: #fef3c7 !important;
+        color: #92400e !important;
+        border: 1px solid #fcd34d !important;
+      }
+    }
+
+    /* Animação suave para pulsos de nota ativa */
+    @keyframes notePulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 94, 58, 0.7); }
+      70% { transform: scale(1.08); box-shadow: 0 0 0 10px rgba(255, 94, 58, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 94, 58, 0); }
+    }
+    .note-active-pulse {
+      animation: notePulse 0.8s ease-out infinite;
+    }
+
+    /* Efeito de corda vibrando */
+    @keyframes stringVibrate {
+      0%, 100% { transform: translateY(0); }
+      25% { transform: translateY(-1px); }
+      75% { transform: translateY(1px); }
+    }
+    .string-active {
+      animation: stringVibrate 0.08s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Cabeçalho Principal -->
+  <header class="no-print sticky top-0 z-40 bg-studio-panel/95 backdrop-blur-md border-b border-studio-border">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Marca -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-studio-accent to-amber-500 flex items-center justify-center shadow-lg shadow-orange-950/40 shrink-0">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white flex items-center gap-1.5">
+            BassLab <span class="text-studio-accent">Studio</span>
+            <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">PWA</span>
+          </h1>
+          <p class="text-[11px] text-zinc-400 truncate">Editor de Vídeo &amp; Tablaturas de Baixo</p>
+        </div>
+      </div>
+
+      <!-- Abas de Navegação -->
+      <nav class="flex items-center gap-1 bg-zinc-900/90 p-1 rounded-xl border border-studio-border">
+        <button id="tab-btn-editor" onclick="switchTab('editor')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-studio-accent text-white shadow">
+          <i data-lucide="film" class="w-4 h-4"></i>
+          <span>Editor</span>
+        </button>
+        <button id="tab-btn-exporter" onclick="switchTab('exporter')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-zinc-400 hover:text-white hover:bg-zinc-800">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>Exportador</span>
+        </button>
+      </nav>
+
+      <!-- Ações Rápidas -->
+      <div class="flex items-center gap-1.5">
+        <span id="save-status" class="hidden md:inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-950/50 border border-emerald-900/60 px-2 py-1 rounded-lg">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Salvo
+        </span>
+        <button id="btn-install-pwa" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Instalar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- ================= ABA 1: EDITOR DE VÍDEO ================= -->
+    <section id="tab-editor" class="space-y-4 sm:space-y-5">
+
+      <!-- Barra de Ferramentas do Vídeo -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-studio-panel border border-studio-border rounded-2xl p-3 sm:p-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs sm:text-sm font-semibold text-white transition">
+            <i data-lucide="upload" class="w-4 h-4 text-studio-accent"></i>
+            <span>Carregar Vídeo</span>
+            <input id="video-upload-input" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden" />
+          </label>
+          <button onclick="useDemoMode()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-studio-border text-xs sm:text-sm font-medium text-zinc-200 transition">
+            <i data-lucide="sparkles" class="w-4 h-4 text-studio-gold"></i>
+            <span>Modo Demo (Canvas)</span>
+          </button>
+          <span id="video-source-label" class="text-xs text-zinc-400 px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-800">
+            Modo Demo Ativo
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-video" onclick="exportVideoWithOverlays()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-studio-accent to-orange-500 hover:from-orange-500 hover:to-amber-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-orange-950/50 transition">
+            <i data-lucide="video" class="w-4 h-4"></i>
+            <span>Renderizar e Exportar Vídeo (.webm)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Grade Principal: Player + Painel de Configurações/Cue -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+
+        <!-- Coluna Esquerda: Player de Vídeo com Overlay -->
+        <div class="lg:col-span-8 space-y-3">
+          <div id="video-stage" class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-studio-border shadow-2xl select-none">
+            <!-- Vídeo real -->
+            <video id="main-video" class="w-full h-full object-contain hidden" playsinline crossorigin="anonymous"></video>
+            <!-- Fundo Demo (Canvas) -->
+            <canvas id="demo-canvas" class="w-full h-full block"></canvas>
+
+            <!-- HUD / Sobreposição em Tempo Real -->
+            <div id="hud-overlay" class="absolute inset-x-0 bottom-0 p-3 sm:p-4 pointer-events-none flex flex-col gap-2 transition-all duration-300 bg-gradient-to-t from-black/90 via-black/55 to-transparent">
+              <!-- Topo do HUD: Cifra + Grau + Letra -->
+              <div class="flex items-end justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="px-3 py-1.5 rounded-xl bg-zinc-950/90 border border-studio-accent/70 shadow-lg flex items-center gap-2 shrink-0">
+                    <span id="hud-chord" class="text-xl sm:text-3xl font-extrabold text-studio-accent leading-none">Gb</span>
+                    <div class="flex flex-col">
+                      <span id="hud-degree" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-studio-gold text-zinc-950 uppercase leading-tight">T</span>
+                      <span id="hud-string-info" class="text-[10px] text-zinc-300 font-mono leading-tight mt-0.5">E • Casa 2</span>
+                    </div>
+                  </div>
+                  <div class="min-w-0">
+                    <p id="hud-lyric" class="text-xs sm:text-base font-bold text-white drop-shadow truncate">
+                      Mesmo desenho, 8 tons seguidos...
+                    </p>
+                    <p id="hud-song-meta" class="text-[10px] sm:text-xs text-zinc-400 truncate">
+                      Tom de Gb • 92 BPM • EADG
+                    </p>
+                  </div>
+                </div>
+                <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-studio-gold/90 text-zinc-950">
+                  Tom de <span id="hud-key-badge">Gb</span>
+                </span>
+              </div>
+
+              <!-- Visualização 1: Tablatura Horizontal (Linha do Tempo) -->
+              <div id="hud-view-tab" class="bg-zinc-950/85 border border-zinc-800/90 rounded-xl p-2 sm:p-2.5 backdrop-blur-sm">
+                <div class="relative font-mono text-[11px] sm:text-xs space-y-1">
+                  <!-- Linha de playhead central -->
+                  <div class="absolute top-0 bottom-0 left-[22%] w-0.5 bg-studio-gold shadow-[0_0_8px_#facc15] z-10"></div>
+                  <div id="hud-tab-strings" class="space-y-1">
+                    <!-- Preenchido via JS -->
+                  </div>
+                </div>
+              </div>
+
+              <!-- Visualização 2: Braço do Baixo (Fretboard 4 cordas) -->
+              <div id="hud-view-fretboard" class="hidden bg-zinc-950/90 border border-zinc-800/90 rounded-xl p-2 sm:p-2.5 backdrop-blur-sm">
+                <div id="hud-fretboard-container" class="w-full overflow-x-auto">
+                  <!-- SVG dinâmico gerado via JS -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Indicador de Gravação / Exportação -->
+            <div id="recording-indicator" class="hidden absolute top-3 left-3 items-center gap-2 px-3 py-1.5 rounded-full bg-red-600/95 text-white text-xs font-bold shadow-lg z-30">
+              <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+              <span>Renderizando vídeo... <span id="recording-progress">0%</span></span>
+            </div>
+          </div>
+
+          <!-- Controles do Player -->
+          <div class="bg-studio-panel border border-studio-border rounded-2xl p-3 sm:p-4 space-y-3">
+            <!-- Barra de progresso / Timeline -->
+            <div class="flex items-center gap-3">
+              <span id="time-current" class="text-xs font-mono text-zinc-300 w-12 text-right">00:00</span>
+              <input id="seek-slider" type="range" min="0" max="100" step="0.01" value="0" class="flex-1 accent-studio-accent h-2 bg-zinc-800 rounded-lg cursor-pointer" />
+              <span id="time-duration" class="text-xs font-mono text-zinc-400 w-12">00:16</span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <!-- Play / Pause / Stop / +Cue -->
+              <div class="flex items-center gap-2">
+                <button id="btn-play-pause" onclick="togglePlay()" class="w-10 h-10 rounded-xl bg-studio-accent hover:bg-orange-500 text-white flex items-center justify-center shadow-lg transition">
+                  <i id="icon-play-pause" data-lucide="play" class="w-5 h-5 ml-0.5"></i>
+                </button>
+                <button onclick="stopPlayback()" class="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 flex items-center justify-center transition" title="Parar e voltar ao início">
+                  <i data-lucide="square" class="w-4 h-4"></i>
+                </button>
+                <button onclick="prepareCueAtCurrentTime()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-semibold text-studio-gold transition">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                  <span>Marcar no Tempo Atual</span>
+                </button>
+              </div>
+
+              <!-- Volume e Velocidade -->
+              <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-1.5">
+                  <i data-lucide="volume-2" class="w-4 h-4 text-zinc-400"></i>
+                  <input id="volume-slider" type="range" min="0" max="1" step="0.05" value="0.8" class="w-16 sm:w-20 accent-studio-accent h-1.5 bg-zinc-800 rounded-lg cursor-pointer" />
+                </div>
+                <div class="flex items-center gap-1 bg-zinc-900 p-0.5 rounded-lg border border-studio-border">
+                  <button onclick="setPlaybackRate(0.5)" data-rate="0.5" class="rate-btn px-2 py-1 rounded text-[11px] font-mono text-zinc-400 hover:text-white transition">0.5x</button>
+                  <button onclick="setPlaybackRate(0.75)" data-rate="0.75" class="rate-btn px-2 py-1 rounded text-[11px] font-mono text-zinc-400 hover:text-white transition">0.75x</button>
+                  <button onclick="setPlaybackRate(1)" data-rate="1" class="rate-btn px-2 py-1 rounded text-[11px] font-mono bg-zinc-700 text-white transition">1x</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timeline Interativa de Eventos (Cues) -->
+          <div class="bg-studio-panel border border-studio-border rounded-2xl p-3 sm:p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-studio-accent"></i>
+                Timeline de Eventos (Cues)
+              </h2>
+              <span id="cues-count-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-lg bg-zinc-800 text-zinc-300">0 eventos</span>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-studio-border">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-zinc-900 text-zinc-400 uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th class="px-3 py-2">Tempo</th>
+                    <th class="px-3 py-2">Cifra / Grau</th>
+                    <th class="px-3 py-2">Corda / Casa</th>
+                    <th class="px-3 py-2">Letra Sincronizada</th>
+                    <th class="px-3 py-2 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="cues-table-body" class="divide-y divide-zinc-800/80">
+                  <!-- Renderizado via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Controles do Overlay + Editor de Cue -->
+        <div class="lg:col-span-4 space-y-4">
+
+          <!-- Configurações do HUD Overlay -->
+          <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 space-y-3.5">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-studio-gold"></i>
+              Configuração da Sobreposição (HUD)
+            </h3>
+
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-zinc-300">Exibir Overlay no Vídeo</span>
+              <button id="toggle-hud-btn" onclick="toggleHudVisibility()" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white transition">
+                Ativado
+              </button>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs text-zinc-400">Posição do Overlay</label>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="setHudPosition('top')" data-pos="top" class="hud-pos-btn py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 transition">Superior</button>
+                <button onclick="setHudPosition('center')" data-pos="center" class="hud-pos-btn py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 transition">Central</button>
+                <button onclick="setHudPosition('bottom')" data-pos="bottom" class="hud-pos-btn py-1.5 rounded-lg text-xs font-semibold bg-studio-accent border border-studio-accent text-white transition">Inferior</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-xs text-zinc-400">Modo de Visualização do Baixo</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="setOverlayMode('tab')" data-mode="tab" class="hud-mode-btn py-1.5 px-2 rounded-lg text-xs font-semibold bg-studio-accent border border-studio-accent text-white transition">Tab Horizontal</button>
+                <button onclick="setOverlayMode('fretboard')" data-mode="fretboard" class="hud-mode-btn py-1.5 px-2 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 transition">Braço (4 Cordas)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formulário: Adicionar / Editar Cue -->
+          <div class="bg-studio-panel border border-studio-border rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 id="cue-form-title" class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="music" class="w-4 h-4 text-studio-accent"></i>
+                Adicionar Evento (Cue)
+              </h3>
+              <button id="btn-cancel-edit" onclick="resetCueForm()" class="hidden text-[11px] text-zinc-400 hover:text-white underline">Cancelar</button>
+            </div>
+
+            <form id="cue-form" onsubmit="handleCueSubmit(event)" class="space-y-3">
+              <input type="hidden" id="cue-id" />
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] text-zinc-400 mb-1">Início (seg)</label>
+                  <input id="cue-time" type="number" step="0.1" min="0" required class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-mono text-white focus:border-studio-accent focus:outline-none" placeholder="0.0" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-zinc-400 mb-1">Duração (seg)</label>
+                  <input id="cue-duration" type="number" step="0.1" min="0.2" required value="1.5" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-mono text-white focus:border-studio-accent focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] text-zinc-400 mb-1">Acorde / Nota</label>
+                  <input id="cue-chord" type="text" required class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-white focus:border-studio-accent focus:outline-none" placeholder="Ex: Gb, Abm, Db7" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-zinc-400 mb-1">Função / Grau</label>
+                  <select id="cue-degree" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white focus:border-studio-accent focus:outline-none">
+                    <option value="T">T (Tônica)</option>
+                    <option value="2">2 (Segunda)</option>
+                    <option value="3M">3M (Terça Maior)</option>
+                    <option value="3m">3m (Terça Menor)</option>
+                    <option value="5J">5J (Quinta Justa)</option>
+                    <option value="7">7 (Sétima)</option>
+                    <option value="8">8 (Oitava)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] text-zinc-400 mb-1">Corda do Baixo</label>
+                  <select id="cue-string" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-mono text-white focus:border-studio-accent focus:outline-none">
+                    <option value="G">G (1ª - Sol)</option>
+                    <option value="D">D (2ª - Ré)</option>
+                    <option value="A">A (3ª - Lá)</option>
+                    <option value="E" selected>E (4ª - Mi)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-zinc-400 mb-1">Nº da Casa (0-20)</label>
+                  <input id="cue-fret" type="number" min="0" max="20" required value="2" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-mono text-white focus:border-studio-accent focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Letra / Dica Sincronizada</label>
+                <input id="cue-lyric" type="text" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-white focus:border-studio-accent focus:outline-none" placeholder="Trecho da letra ou observação..." />
+              </div>
+
+              <button type="submit" id="btn-submit-cue" class="w-full py-2.5 rounded-xl bg-studio-accent hover:bg-orange-500 text-white text-xs font-bold shadow-lg transition flex items-center justify-center gap-1.5">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Salvar Evento</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ABA 2: EXPORTADOR ================= -->
+    <section id="tab-exporter" class="hidden space-y-5">
+
+      <!-- Metadados da Música + Transposição -->
+      <div class="no-print bg-studio-panel border border-studio-border rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="file-music" class="w-5 h-5 text-studio-accent"></i>
+              Exportador de Músicas, Letras, Cifras e Tablaturas
+            </h2>
+            <p class="text-xs text-zinc-400">Edite os dados, transponha o tom automaticamente e exporte em PDF, TXT ou JSON.</p>
+          </div>
+
+          <!-- Transposição de Tom -->
+          <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-700 rounded-xl p-1.5">
+            <span class="text-[11px] text-zinc-400 px-1.5 font-semibold">Transpor Tom:</span>
+            <button onclick="transposeSong(-1)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white transition">-1 st</button>
+            <span id="exporter-key-display" class="px-2.5 py-1 rounded-lg bg-studio-gold text-zinc-950 text-xs font-extrabold min-w-[44px] text-center">Gb</span>
+            <button onclick="transposeSong(1)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white transition">+1 st</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="lg:col-span-2">
+            <label class="block text-[11px] text-zinc-400 mb-1">Título da Música</label>
+            <input id="meta-title" type="text" oninput="updateMetadata()" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs sm:text-sm text-white focus:border-studio-accent focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">Artista / Canal</label>
+            <input id="meta-artist" type="text" oninput="updateMetadata()" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs sm:text-sm text-white focus:border-studio-accent focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">BPM</label>
+            <input id="meta-bpm" type="number" min="40" max="240" oninput="updateMetadata()" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs sm:text-sm font-mono text-white focus:border-studio-accent focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">Afinação</label>
+            <input id="meta-tuning" type="text" oninput="updateMetadata()" class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs sm:text-sm font-mono text-white focus:border-studio-accent focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Botões de Exportação 1 Clique -->
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-800">
+          <button onclick="exportPDF()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-studio-accent hover:bg-orange-500 text-white text-xs sm:text-sm font-bold shadow transition">
+            <i data-lucide="printer" class="w-4 h-4"></i> Exportar PDF / Imprimir
+          </button>
+          <button onclick="exportTXT()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="file-text" class="w-4 h-4 text-sky-400"></i> Exportar TXT (.txt)
+          </button>
+          <button onclick="exportJSON()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="braces" class="w-4 h-4 text-emerald-400"></i> Exportar JSON (.json)
+          </button>
+          <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="folder-up" class="w-4 h-4 text-amber-400"></i> Importar JSON
+            <input id="json-import-input" type="file" accept="application/json,.json" class="hidden" onchange="importJSON(event)" />
+          </label>
+          <button onclick="copySheetToClipboard()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-100 text-xs sm:text-sm font-semibold transition">
+            <i data-lucide="copy" class="w-4 h-4 text-studio-gold"></i> Copiar Texto
+          </button>
+        </div>
+      </div>
+
+      <!-- Folha de Cifra / Partitura Limpa (usada também no PDF/Impressão) -->
+      <div id="print-sheet" class="bg-studio-panel border border-studio-border rounded-2xl p-5 sm:p-8 space-y-6 shadow-xl">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-4">
+          <div>
+            <h3 id="sheet-title" class="text-xl sm:text-2xl font-extrabold text-white">Tom de Gb - Mesmo desenho 8 tons seguidos</h3>
+            <p id="sheet-artist" class="text-sm text-zinc-400 mt-0.5">BassLab Studio</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span class="print-badge px-3 py-1 rounded-lg bg-studio-gold text-zinc-950">Tom: <span id="sheet-key">Gb</span></span>
+            <span class="px-3 py-1 rounded-lg bg-zinc-800 text-zinc-200 font-mono"><span id="sheet-bpm">92</span> BPM</span>
+            <span class="px-3 py-1 rounded-lg bg-zinc-800 text-zinc-200 font-mono">Afinação: <span id="sheet-tuning">EADG</span></span>
+          </div>
+        </div>
+
+        <!-- Tablatura ASCII -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Tablatura de Baixo (ASCII)</h4>
+          <pre id="sheet-ascii-tab" class="font-mono text-xs sm:text-sm bg-zinc-950 text-studio-accent border border-zinc-800 rounded-xl p-4 overflow-x-auto leading-relaxed"></pre>
+        </div>
+
+        <!-- Sequência de Cifras e Letras -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Cifras, Graus e Letras Sincronizadas</h4>
+          <div id="sheet-chords-lyrics" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <!-- Preenchido via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Notificação Toast -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-zinc-900 border border-studio-accent/70 text-white text-xs sm:text-sm font-semibold shadow-2xl">
+    <i data-lucide="info" class="w-4 h-4 text-studio-accent"></i>
+    <span id="toast-msg">Ação realizada!</span>
+  </div>
+
+  <!-- Rodapé Discreto -->
+  <footer class="no-print mt-auto border-t border-studio-border bg-studio-panel/60 py-4 px-4 text-center text-xs text-zinc-500">
+    BassLab Studio PWA • Armazenamento local IndexedDB •
+    <span class="text-zinc-400">suporte técnico (sistemastechcm@gmail.com)</span>
+  </footer>
+
+  <script>
+    /* =====================================================================
+     * 1. PWA MANIFEST EMBUTIDO (DATA URI)
+     * ===================================================================== */
+    (function setupPWAManifest() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#ff5e3a"/><path d="M72 132V52l68-14v80" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><circle cx="56" cy="132" r="20" fill="#fff"/><circle cx="124" cy="118" r="20" fill="#fff"/></svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+      const manifest = {
+        name: 'BassLab Studio - Editor de Vídeo e Tablaturas de Baixo',
+        short_name: 'BassLab Studio',
+        start_url: './',
+        display: 'standalone',
+        background_color: '#09090b',
+        theme_color: '#09090b',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+        ]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const btn = document.getElementById('btn-install-pwa');
+      btn.classList.remove('hidden');
+      btn.classList.add('inline-flex');
+      btn.onclick = async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        btn.classList.add('hidden');
+      };
+    });
+
+    /* =====================================================================
+     * 2. ESTADO GLOBAL E PROJETO DE EXEMPLO (REFERÊNCIA: TOM DE Gb)
+     * ===================================================================== */
+    const CHROMATIC_FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const CHROMATIC_SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+    const DEFAULT_PROJECT = {
+      title: 'Tom de Gb - Mesmo desenho 8 tons seguidos',
+      artist: 'BassLab Studio (Exemplo)',
+      key: 'Gb',
+      bpm: 92,
+      tuning: 'EADG',
+      duration: 16,
+      cues: [
+        { id: 'c1', time: 0.0, duration: 1.5, chord: 'Gb', degree: 'T', string: 'E', fret: 2, lyric: 'Corda Mi • Casa 2 (Tônica)' },
+        { id: 'c2', time: 1.5, duration: 1.5, chord: 'Abm', degree: '2', string: 'E', fret: 4, lyric: 'Corda Mi • Casa 4 (Mesmo desenho)' },
+        { id: 'c3', time: 3.0, duration: 1.5, chord: 'Bbm', degree: '3M', string: 'E', fret: 6, lyric: 'Corda Mi • Casa 6 (Terça)' },
+        { id: 'c4', time: 4.5, duration: 1.5, chord: 'B', degree: '5J', string: 'A', fret: 2, lyric: 'Corda Lá • Casa 2' },
+        { id: 'c5', time: 6.0, duration: 1.5, chord: 'Db', degree: '5J', string: 'A', fret: 4, lyric: 'Corda Lá • Casa 4 (Quinta Justa)' },
+        { id: 'c6', time: 7.5, duration: 1.5, chord: 'Ebm', degree: '2', string: 'A', fret: 6, lyric: 'Corda Lá • Casa 6' },
+        { id: 'c7', time: 9.0, duration: 1.5, chord: 'Gb', degree: '8', string: 'D', fret: 4, lyric: 'Corda Ré • Casa 4 (Oitava)' },
+        { id: 'c8', time: 10.5, duration: 1.5, chord: 'Db', degree: '5J', string: 'A', fret: 4, lyric: 'Retorno na Quinta' },
+        { id: 'c9', time: 12.0, duration: 2.0, chord: 'B', degree: '5J', string: 'A', fret: 2, lyric: 'Resolução no desenho' },
+        { id: 'c10', time: 14.0, duration: 2.0, chord: 'Gb', degree: 'T', string: 'E', fret: 2, lyric: 'Fecha na Tônica (Gb)' }
+      ]
+    };
+
+    let project = JSON.parse(JSON.stringify(DEFAULT_PROJECT));
+    let isDemoMode = true;
+    let isPlaying = false;
+    let currentTime = 0;
+    let playbackRate = 1;
+    let lastFrameTime = null;
+    let animFrameId = null;
+
+    let hudVisible = true;
+    let hudPosition = 'bottom'; // 'top' | 'center' | 'bottom'
+    let overlayMode = 'tab'; // 'tab' | 'fretboard'
+
+    const videoEl = document.getElementById('main-video');
+    const demoCanvas = document.getElementById('demo-canvas');
+    const demoCtx = demoCanvas.getContext('2d');
+
+    /* =====================================================================
+     * 3. PERSISTÊNCIA LOCAL (INDEXEDDB + FALLBACK LOCALSTORAGE)
+     * ===================================================================== */
+    const DB_NAME = 'BassLabStudioDB';
+    const STORE_NAME = 'projects';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject('IndexedDB não suportado');
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveProject() {
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({ id: 'current', data: project, updatedAt: Date.now() });
+      } catch (e) {
+        localStorage.setItem('basslab_project', JSON.stringify(project));
+      }
+      const badge = document.getElementById('save-status');
+      if (badge) {
+        badge.innerHTML = '<i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Salvo';
+        lucide.createIcons();
+      }
+    }
+
+    async function loadProject() {
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get('current');
+        req.onsuccess = () => {
+          if (req.result && req.result.data) {
+            project = req.result.data;
+          }
+          syncAllUI();
+        };
+        req.onerror = () => {
+          const fallback = localStorage.getItem('basslab_project');
+          if (fallback) project = JSON.parse(fallback);
+          syncAllUI();
+        };
+      } catch (e) {
+        const fallback = localStorage.getItem('basslab_project');
+        if (fallback) project = JSON.parse(fallback);
+        syncAllUI();
+      }
+    }
+
+    /* =====================================================================
+     * 4. UTILITÁRIOS DE TEMPO, TRANSPOSIÇÃO E TOAST
+     * ===================================================================== */
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    function transposeNote(chordStr, semitones) {
+      if (!chordStr) return chordStr;
+      const match = chordStr.trim().match(/^([A-G][b#]?)(.*)$/);
+      if (!match) return chordStr;
+      const [, root, suffix] = match;
+      let idx = CHROMATIC_FLATS.indexOf(root);
+      if (idx === -1) idx = CHROMATIC_SHARPS.indexOf(root);
+      if (idx === -1) return chordStr;
+      const nextIdx = (idx + semitones + 12) % 12;
+      return CHROMATIC_FLATS[nextIdx] + suffix;
+    }
+
+    function transposeSong(semitones) {
+      project.key = transposeNote(project.key, semitones);
+      project.cues = project.cues.map(cue => {
+        let nextFret = cue.fret + semitones;
+        if (nextFret < 0) nextFret += 12;
+        if (nextFret > 20) nextFret -= 12;
+        return {
+          ...cue,
+          chord: transposeNote(cue.chord, semitones),
+          fret: nextFret
+        };
+      });
+      saveProject();
+      syncAllUI();
+      showToast(`Tom transposto para ${project.key}`);
+    }
+
+    /* =====================================================================
+     * 5. NAVEGAÇÃO ENTRE ABAS
+     * ===================================================================== */
+    function switchTab(tab) {
+      const editorSec = document.getElementById('tab-editor');
+      const exporterSec = document.getElementById('tab-exporter');
+      const btnEditor = document.getElementById('tab-btn-editor');
+      const btnExporter = document.getElementById('tab-btn-exporter');
+
+      if (tab === 'editor') {
+        editorSec.classList.remove('hidden');
+        exporterSec.classList.add('hidden');
+        btnEditor.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-studio-accent text-white shadow';
+        btnExporter.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-zinc-400 hover:text-white hover:bg-zinc-800';
+      } else {
+        editorSec.classList.add('hidden');
+        exporterSec.classList.remove('hidden');
+        btnExporter.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-studio-accent text-white shadow';
+        btnEditor.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-zinc-400 hover:text-white hover:bg-zinc-800';
+        renderExporterView();
+      }
+      lucide.createIcons();
+    }
+
+    /* =====================================================================
+     * 6. UPLOAD DE VÍDEO E MODO DEMO
+     * ===================================================================== */
+    document.getElementById('video-upload-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      isDemoMode = false;
+      videoEl.src = url;
+      videoEl.classList.remove('hidden');
+      demoCanvas.classList.add('hidden');
+      document.getElementById('video-source-label').textContent = file.name;
+      videoEl.onloadedmetadata = () => {
+        project.duration = videoEl.duration || 16;
+        document.getElementById('seek-slider').max = project.duration;
+        document.getElementById('time-duration').textContent = formatTime(project.duration);
+        currentTime = 0;
+        updateHUD();
+        showToast('Vídeo carregado com sucesso!');
+      };
+    });
+
+    function useDemoMode() {
+      isDemoMode = true;
+      videoEl.pause();
+      videoEl.classList.add('hidden');
+      demoCanvas.classList.remove('hidden');
+      project.duration = Math.max(16, ...project.cues.map(c => c.time + c.duration));
+      document.getElementById('seek-slider').max = project.duration;
+      document.getElementById('time-duration').textContent = formatTime(project.duration);
+      document.getElementById('video-source-label').textContent = 'Modo Demo Ativo';
+      renderDemoBackground(currentTime);
+      showToast('Modo Demonstração (Canvas) ativado.');
+    }
+
+    function renderDemoBackground(t) {
+      const w = demoCanvas.width = demoCanvas.clientWidth || 960;
+      const h = demoCanvas.height = demoCanvas.clientHeight || 540;
+
+      // Fundo escuro de estúdio com gradiente sutil
+      const grad = demoCtx.createRadialGradient(w * 0.5, h * 0.35, 30, w * 0.5, h * 0.5, w * 0.7);
+      grad.addColorStop(0, '#1f2029');
+      grad.addColorStop(1, '#09090d');
+      demoCtx.fillStyle = grad;
+      demoCtx.fillRect(0, 0, w, h);
+
+      // Grade sutil de estúdio
+      demoCtx.strokeStyle = 'rgba(255,255,255,0.035)';
+      demoCtx.lineWidth = 1;
+      for (let x = 0; x < w; x += 48) {
+        demoCtx.beginPath();
+        demoCtx.moveTo(x, 0);
+        demoCtx.lineTo(x, h);
+        demoCtx.stroke();
+      }
+      for (let y = 0; y < h; y += 48) {
+        demoCtx.beginPath();
+        demoCtx.moveTo(0, y);
+        demoCtx.lineTo(w, y);
+        demoCtx.stroke();
+      }
+
+      // Ondas de áudio decorativas pulsando com o BPM
+      const beat = (t * (project.bpm || 92) / 60) % 1;
+      const pulse = Math.pow(1 - beat, 2);
+      demoCtx.fillStyle = 'rgba(255, 94, 58, 0.16)';
+      const bars = 36;
+      const barW = w / bars;
+      for (let i = 0; i < bars; i++) {
+        const amp = Math.abs(Math.sin(t * 3.2 + i * 0.45)) * (25 + pulse * 45);
+        demoCtx.fillRect(i * barW + 4, h * 0.34 - amp / 2, barW - 8, amp);
+      }
+
+      // Texto sutil central de estúdio
+      demoCtx.fillStyle = 'rgba(255,255,255,0.12)';
+      demoCtx.font = '700 18px Inter, sans-serif';
+      demoCtx.textAlign = 'center';
+      demoCtx.fillText(project.title.toUpperCase(), w / 2, h * 0.22);
+    }
+
+    /* =====================================================================
+     * 7. CONTROLES DE REPRODUÇÃO
+     * ===================================================================== */
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      const icon = document.getElementById('icon-play-pause');
+      icon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+      lucide.createIcons();
+
+      if (isPlaying) {
+        if (!isDemoMode) {
+          videoEl.playbackRate = playbackRate;
+          videoEl.play();
+        }
+        lastFrameTime = performance.now();
+        animFrameId = requestAnimationFrame(loop);
+      } else {
+        if (!isDemoMode) videoEl.pause();
+        cancelAnimationFrame(animFrameId);
+      }
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      currentTime = 0;
+      if (!isDemoMode) {
+        videoEl.pause();
+        videoEl.currentTime = 0;
+      }
+      document.getElementById('icon-play-pause').setAttribute('data-lucide', 'play');
+      lucide.createIcons();
+      updateHUD();
+    }
+
+    function setPlaybackRate(rate) {
+      playbackRate = rate;
+      if (!isDemoMode) videoEl.playbackRate = rate;
+      document.querySelectorAll('.rate-btn').forEach(btn => {
+        const active = parseFloat(btn.dataset.rate) === rate;
+        btn.className = active
+          ? 'rate-btn px-2 py-1 rounded text-[11px] font-mono bg-zinc-700 text-white transition'
+          : 'rate-btn px-2 py-1 rounded text-[11px] font-mono text-zinc-400 hover:text-white transition';
+      });
+    }
+
+    document.getElementById('volume-slider').addEventListener('input', (e) => {
+      videoEl.volume = parseFloat(e.target.value);
+    });
+
+    document.getElementById('seek-slider').addEventListener('input', (e) => {
+      currentTime = parseFloat(e.target.value);
+      if (!isDemoMode) videoEl.currentTime = currentTime;
+      updateHUD();
+    });
+
+    function loop(now) {
+      if (!isPlaying) return;
+      if (isDemoMode) {
+        const dt = (now - lastFrameTime) / 1000;
+        lastFrameTime = now;
+        currentTime += dt * playbackRate;
+        if (currentTime >= project.duration) {
+          currentTime = 0;
+        }
+        renderDemoBackground(currentTime);
+      } else {
+        currentTime = videoEl.currentTime;
+        if (videoEl.ended) {
+          stopPlayback();
+          return;
+        }
+      }
+      updateHUD();
+      animFrameId = requestAnimationFrame(loop);
+    }
+
+    /* =====================================================================
+     * 8. ATUALIZAÇÃO DO HUD (TABLATURA HORIZONTAL & FRETBOARD)
+     * ===================================================================== */
+    function getActiveCue(t) {
+      const sorted = [...project.cues].sort((a, b) => a.time - b.time);
+      return sorted.find(c => t >= c.time && t < c.time + c.duration) || sorted[0] || null;
+    }
+
+    function updateHUD() {
+      document.getElementById('time-current').textContent = formatTime(currentTime);
+      document.getElementById('time-duration').textContent = formatTime(project.duration);
+      const seek = document.getElementById('seek-slider');
+      seek.max = project.duration;
+      seek.value = currentTime;
+
+      const active = getActiveCue(currentTime);
+      if (active) {
+        document.getElementById('hud-chord').textContent = active.chord;
+        document.getElementById('hud-degree').textContent = active.degree;
+        document.getElementById('hud-string-info').textContent = `${active.string} • Casa ${active.fret}`;
+        document.getElementById('hud-lyric').textContent = active.lyric || '';
+      }
+      document.getElementById('hud-key-badge').textContent = project.key;
+      document.getElementById('hud-song-meta').textContent = `Tom de ${project.key} • ${project.bpm} BPM • ${project.tuning}`;
+
+      renderHudTabStrings(active);
+      renderHudFretboard(active);
+    }
+
+    function renderHudTabStrings(activeCue) {
+      const container = document.getElementById('hud-tab-strings');
+      const strings = ['G', 'D', 'A', 'E'];
+      const windowStart = currentTime - 1.5;
+      const windowEnd = currentTime + 5.5;
+      const windowLen = windowEnd - windowStart;
+
+      container.innerHTML = strings.map(str => {
+        const notesOnString = project.cues.filter(c => c.string === str && c.time >= windowStart - 1 && c.time <= windowEnd + 1);
+        const notesHtml = notesOnString.map(c => {
+          const leftPct = ((c.time - windowStart) / windowLen) * 100;
+          const isActive = activeCue && activeCue.id === c.id;
+          return `<span style="left:${Math.max(0, Math.min(96, leftPct))}%" class="absolute -top-2 -translate-x-1/2 px-1.5 py-0.5 rounded font-bold text-[10px] sm:text-xs leading-none transition-all ${
+            isActive
+              ? 'bg-studio-accent text-white shadow-lg shadow-orange-950 note-active-pulse z-20'
+              : 'bg-zinc-800 text-zinc-200 border border-zinc-700'
+          }">${c.fret}</span>`;
+        }).join('');
+
+        const isStrActive = activeCue && activeCue.string === str;
+        return `
+          <div class="flex items-center gap-2 h-5">
+            <span class="w-4 font-bold text-zinc-400 shrink-0 ${isStrActive ? 'text-studio-accent' : ''}">${str}</span>
+            <div class="relative flex-1 h-px ${isStrActive ? 'bg-studio-accent string-active' : 'bg-zinc-700'}">
+              ${notesHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHudFretboard(activeCue) {
+      const container = document.getElementById('hud-fretboard-container');
+      const strings = ['G', 'D', 'A', 'E'];
+      const frets = 10;
+      const width = 680;
+      const height = 104;
+      const leftPad = 36;
+      const fretW = (width - leftPad - 12) / frets;
+
+      let svg = `<svg viewBox="0 0 ${width} ${height}" class="w-full h-auto max-h-28 select-none">`;
+      svg += `<rect x="${leftPad}" y="12" width="${width - leftPad - 12}" height="${height - 28}" rx="6" fill="#18181f" stroke="#2f2f3c" stroke-width="2" />`;
+
+      // Marcações de casas (3, 5, 7, 9)
+      for (let f = 1; f <= frets; f++) {
+        const x = leftPad + f * fretW;
+        svg += `<line x1="${x}" y1="12" x2="${x}" y2="${height - 16}" stroke="#52525b" stroke-width="2" />`;
+        svg += `<text x="${x - fretW / 2}" y="${height - 2}" fill="#a1a1aa" font-size="10" font-family="JetBrains Mono" text-anchor="middle">${f}</text>`;
+        if ([3, 5, 7, 9].includes(f)) {
+          svg += `<circle cx="${x - fretW / 2}" cy="${height / 2 - 2}" r="4.5" fill="rgba(255,255,255,0.16)" />`;
+        }
+      }
+
+      // Cordas
+      strings.forEach((s, idx) => {
+        const y = 24 + idx * 18;
+        const isStrActive = activeCue && activeCue.string === s;
+        svg += `<text x="16" y="${y + 4}" fill="${isStrActive ? '#ff5e3a' : '#a1a1aa'}" font-size="12" font-weight="700" font-family="JetBrains Mono" text-anchor="middle">${s}</text>`;
+        svg += `<line x1="${leftPad}" y1="${y}" x2="${width - 12}" y2="${y}" stroke="${isStrActive ? '#ff5e3a' : '#71717a'}" stroke-width="${1.2 + idx * 0.55}" />`;
+
+        if (activeCue && activeCue.string === s && activeCue.fret >= 0 && activeCue.fret <= frets) {
+          const cx = activeCue.fret === 0 ? leftPad : leftPad + (activeCue.fret - 0.5) * fretW;
+          svg += `<circle cx="${cx}" cy="${y}" r="11" fill="#ff5e3a" stroke="#fff" stroke-width="2" />`;
+          svg += `<text x="${cx}" y="${y + 4}" fill="#fff" font-size="10" font-weight="800" font-family="Inter" text-anchor="middle">${activeCue.degree}</text>`;
+        }
+      });
+      svg += `</svg>`;
+      container.innerHTML = svg;
+    }
+
+    function toggleHudVisibility() {
+      hudVisible = !hudVisible;
+      const overlay = document.getElementById('hud-overlay');
+      const btn = document.getElementById('toggle-hud-btn');
+      overlay.classList.toggle('hidden', !hudVisible);
+      btn.textContent = hudVisible ? 'Ativado' : 'Desativado';
+      btn.className = hudVisible
+        ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white transition'
+        : 'px-3 py-1 rounded-full text-xs font-bold bg-zinc-700 text-zinc-300 transition';
+    }
+
+    function setHudPosition(pos) {
+      hudPosition = pos;
+      const overlay = document.getElementById('hud-overlay');
+      overlay.classList.remove('top-0', 'bottom-0', 'top-1/2', '-translate-y-1/2', 'bg-gradient-to-t', 'bg-gradient-to-b', 'bg-black/60');
+      if (pos === 'top') {
+        overlay.classList.add('top-0', 'bg-gradient-to-b');
+      } else if (pos === 'center') {
+        overlay.classList.add('top-1/2', '-translate-y-1/2', 'bg-black/60');
+      } else {
+        overlay.classList.add('bottom-0', 'bg-gradient-to-t');
+      }
+      document.querySelectorAll('.hud-pos-btn').forEach(btn => {
+        const active = btn.dataset.pos === pos;
+        btn.className = active
+          ? 'hud-pos-btn py-1.5 rounded-lg text-xs font-semibold bg-studio-accent border border-studio-accent text-white transition'
+          : 'hud-pos-btn py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 transition';
+      });
+    }
+
+    function setOverlayMode(mode) {
+      overlayMode = mode;
+      document.getElementById('hud-view-tab').classList.toggle('hidden', mode !== 'tab');
+      document.getElementById('hud-view-fretboard').classList.toggle('hidden', mode !== 'fretboard');
+      document.querySelectorAll('.hud-mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.className = active
+          ? 'hud-mode-btn py-1.5 px-2 rounded-lg text-xs font-semibold bg-studio-accent border border-studio-accent text-white transition'
+          : 'hud-mode-btn py-1.5 px-2 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 transition';
+      });
+    }
+
+    /* =====================================================================
+     * 9. CRUD DA TIMELINE DE EVENTOS (CUES)
+     * ===================================================================== */
+    function renderCuesTable() {
+      const tbody = document.getElementById('cues-table-body');
+      const sorted = [...project.cues].sort((a, b) => a.time - b.time);
+      document.getElementById('cues-count-badge').textContent = `${sorted.length} evento${sorted.length === 1 ? '' : 's'}`;
+
+      if (sorted.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-3 py-6 text-center text-zinc-500">Nenhum evento ainda. Adicione no formulário ao lado.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = sorted.map(c => `
+        <tr class="hover:bg-zinc-800/50 transition cursor-pointer" onclick="jumpToTime(${c.time})">
+          <td class="px-3 py-2 font-mono text-zinc-300 whitespace-nowrap">${c.time.toFixed(1)}s <span class="text-zinc-500">(${c.duration.toFixed(1)}s)</span></td>
+          <td class="px-3 py-2 whitespace-nowrap">
+            <span class="font-bold text-studio-accent">${c.chord}</span>
+            <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-studio-gold/90 text-zinc-950 font-bold">${c.degree}</span>
+          </td>
+          <td class="px-3 py-2 font-mono text-zinc-200 whitespace-nowrap">${c.string} • Casa ${c.fret}</td>
+          <td class="px-3 py-2 text-zinc-300 max-w-[180px] truncate">${c.lyric || '-'}</td>
+          <td class="px-3 py-2 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+            <button onclick="editCue('${c.id}')" class="p-1.5 rounded-lg hover:bg-zinc-700 text-sky-400" title="Editar"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+            <button onclick="deleteCue('${c.id}')" class="p-1.5 rounded-lg hover:bg-zinc-700 text-red-400" title="Excluir"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function jumpToTime(t) {
+      currentTime = t;
+      if (!isDemoMode) videoEl.currentTime = t;
+      updateHUD();
+    }
+
+    function prepareCueAtCurrentTime() {
+      resetCueForm();
+      document.getElementById('cue-time').value = currentTime.toFixed(1);
+      document.getElementById('cue-chord').focus();
+      showToast(`Tempo ${currentTime.toFixed(1)}s preenchido no formulário.`);
+    }
+
+    function handleCueSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('cue-id').value;
+      const cueData = {
+        id: id || 'c_' + Date.now(),
+        time: parseFloat(document.getElementById('cue-time').value) || 0,
+        duration: parseFloat(document.getElementById('cue-duration').value) || 1.5,
+        chord: document.getElementById('cue-chord').value.trim(),
+        degree: document.getElementById('cue-degree').value,
+        string: document.getElementById('cue-string').value,
+        fret: parseInt(document.getElementById('cue-fret').value, 10) || 0,
+        lyric: document.getElementById('cue-lyric').value.trim()
+      };
+
+      if (id) {
+        project.cues = project.cues.map(c => c.id === id ? cueData : c);
+        showToast('Evento atualizado!');
+      } else {
+        project.cues.push(cueData);
+        showToast('Evento adicionado à timeline!');
+      }
+      if (isDemoMode) {
+        project.duration = Math.max(16, ...project.cues.map(c => c.time + c.duration));
+      }
+      resetCueForm();
+      saveProject();
+      syncAllUI();
+    }
+
+    function editCue(id) {
+      const c = project.cues.find(item => item.id === id);
+      if (!c) return;
+      document.getElementById('cue-id').value = c.id;
+      document.getElementById('cue-time').value = c.time;
+      document.getElementById('cue-duration').value = c.duration;
+      document.getElementById('cue-chord').value = c.chord;
+      document.getElementById('cue-degree').value = c.degree;
+      document.getElementById('cue-string').value = c.string;
+      document.getElementById('cue-fret').value = c.fret;
+      document.getElementById('cue-lyric').value = c.lyric || '';
+      document.getElementById('cue-form-title').textContent = 'Editar Evento (Cue)';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+      document.getElementById('btn-submit-cue').innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Atualizar Evento';
+      lucide.createIcons();
+    }
+
+    function deleteCue(id) {
+      project.cues = project.cues.filter(c => c.id !== id);
+      saveProject();
+      syncAllUI();
+      showToast('Evento removido.');
+    }
+
+    function resetCueForm() {
+      document.getElementById('cue-form').reset();
+      document.getElementById('cue-id').value = '';
+      document.getElementById('cue-form-title').innerHTML = '<i data-lucide="music" class="w-4 h-4 text-studio-accent"></i> Adicionar Evento (Cue)';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      document.getElementById('btn-submit-cue').innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Salvar Evento';
+      lucide.createIcons();
+    }
+
+    /* =====================================================================
+     * 10. EXPORTAÇÃO DE VÍDEO COM OVERLAYS (.WEBM)
+     * ===================================================================== */
+    async function exportVideoWithOverlays() {
+      const btn = document.getElementById('btn-export-video');
+      const recBadge = document.getElementById('recording-indicator');
+      const recPct = document.getElementById('recording-progress');
+
+      if (!window.MediaRecorder) {
+        showToast('Seu navegador não suporta MediaRecorder.');
+        return;
+      }
+
+      const exportCanvas = document.createElement('canvas');
+      exportCanvas.width = 1280;
+      exportCanvas.height = 720;
+      const ctx = exportCanvas.getContext('2d');
+
+      const stream = exportCanvas.captureStream(30);
+      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+        ? 'video/webm;codecs=vp9'
+        : 'video/webm';
+      const recorder = new MediaRecorder(stream, { mimeType });
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+      const duration = Math.min(project.duration || 16, 120);
+      btn.disabled = true;
+      recBadge.classList.remove('hidden');
+      recBadge.classList.add('flex');
+
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${project.title.replace(/\s+/g, '_').toLowerCase()}.webm`;
+        a.click();
+        btn.disabled = false;
+        recBadge.classList.add('hidden');
+        recBadge.classList.remove('flex');
+        showToast('Vídeo .webm renderizado e baixado!');
+      };
+
+      recorder.start();
+      const startTime = performance.now();
+
+      function drawExportFrame() {
+        const elapsed = (performance.now() - startTime) / 1000;
+        const pct = Math.min(100, Math.round((elapsed / duration) * 100));
+        recPct.textContent = `${pct}%`;
+
+        // Fundo ou vídeo
+        if (!isDemoMode && videoEl.readyState >= 2) {
+          ctx.drawImage(videoEl, 0, 0, 1280, 720);
+        } else {
+          const g = ctx.createRadialGradient(640, 260, 40, 640, 360, 720);
+          g.addColorStop(0, '#1f2029');
+          g.addColorStop(1, '#09090d');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 1280, 720);
+        }
+
+        // Overlay desenhado no canvas
+        const active = getActiveCue(elapsed);
+        const boxY = hudPosition === 'top' ? 24 : hudPosition === 'center' ? 270 : 510;
+        ctx.fillStyle = 'rgba(9, 9, 12, 0.86)';
+        ctx.fillRect(32, boxY, 1216, 180);
+        ctx.strokeStyle = '#ff5e3a';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(32, boxY, 1216, 180);
+
+        if (active) {
+          ctx.fillStyle = '#ff5e3a';
+          ctx.font = '800 54px Inter, sans-serif';
+          ctx.fillText(active.chord, 64, boxY + 68);
+          ctx.fillStyle = '#facc15';
+          ctx.font = '700 22px Inter, sans-serif';
+          ctx.fillText(`(${active.degree}) • Corda ${active.string} • Casa ${active.fret}`, 210, boxY + 52);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '600 24px Inter, sans-serif';
+          ctx.fillText(active.lyric || '', 210, boxY + 86);
+        }
+
+        // Linha simples da tablatura
+        const strs = ['G', 'D', 'A', 'E'];
+        strs.forEach((s, i) => {
+          const y = boxY + 112 + i * 16;
+          ctx.fillStyle = '#a1a1aa';
+          ctx.font = '700 14px "JetBrains Mono", monospace';
+          ctx.fillText(s, 64, y + 4);
+          ctx.strokeStyle = (active && active.string === s) ? '#ff5e3a' : '#52525b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(90, y);
+          ctx.lineTo(1210, y);
+          ctx.stroke();
+          if (active && active.string === s) {
+            ctx.fillStyle = '#ff5e3a';
+            ctx.fillRect(340, y - 9, 26, 18);
+            ctx.fillStyle = '#fff';
+            ctx.fillText(String(active.fret), 348, y + 4);
+          }
+        });
+
+        if (elapsed < duration) {
+          requestAnimationFrame(drawExportFrame);
+        } else {
+          recorder.stop();
+        }
+      }
+
+      if (!isDemoMode) {
+        videoEl.currentTime = 0;
+        videoEl.play();
+      }
+      drawExportFrame();
+    }
+
+    /* =====================================================================
+     * 11. EXPORTADOR (PDF, TXT, JSON, CLIPBOARD)
+     * ===================================================================== */
+    function generateAsciiTab() {
+      const sorted = [...project.cues].sort((a, b) => a.time - b.time);
+      const lines = { G: 'G|', D: 'D|', A: 'A|', E: 'E|' };
+      sorted.forEach(c => {
+        const fretStr = String(c.fret).padEnd(2, '-');
+        ['G', 'D', 'A', 'E'].forEach(s => {
+          lines[s] += (c.string === s ? `-${fretStr}-` : '----');
+        });
+      });
+      return `${lines.G}|\n${lines.D}|\n${lines.A}|\n${lines.E}|`;
+    }
+
+    function updateMetadata() {
+      project.title = document.getElementById('meta-title').value;
+      project.artist = document.getElementById('meta-artist').value;
+      project.bpm = parseInt(document.getElementById('meta-bpm').value, 10) || 92;
+      project.tuning = document.getElementById('meta-tuning').value || 'EADG';
+      saveProject();
+      renderExporterView();
+      updateHUD();
+    }
+
+    function renderExporterView() {
+      document.getElementById('meta-title').value = project.title;
+      document.getElementById('meta-artist').value = project.artist;
+      document.getElementById('meta-bpm').value = project.bpm;
+      document.getElementById('meta-tuning').value = project.tuning;
+      document.getElementById('exporter-key-display').textContent = project.key;
+
+      document.getElementById('sheet-title').textContent = project.title;
+      document.getElementById('sheet-artist').textContent = project.artist;
+      document.getElementById('sheet-key').textContent = project.key;
+      document.getElementById('sheet-bpm').textContent = project.bpm;
+      document.getElementById('sheet-tuning').textContent = project.tuning;
+      document.getElementById('sheet-ascii-tab').textContent = generateAsciiTab();
+
+      const sorted = [...project.cues].sort((a, b) => a.time - b.time);
+      document.getElementById('sheet-chords-lyrics').innerHTML = sorted.map(c => `
+        <div class="p-3 rounded-xl bg-zinc-900/70 border border-zinc-800 flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="print-accent text-sm font-extrabold text-studio-accent">${c.chord}</span>
+              <span class="print-badge text-[10px] font-bold px-1.5 py-0.5 rounded bg-studio-gold text-zinc-950">${c.degree}</span>
+              <span class="text-[11px] font-mono text-zinc-400">${c.string} • Casa ${c.fret}</span>
+            </div>
+            <p class="text-xs text-zinc-200 mt-1">${c.lyric || ''}</p>
+          </div>
+          <span class="text-[11px] font-mono text-zinc-500">${c.time.toFixed(1)}s</span>
+        </div>
+      `).join('');
+    }
+
+    function exportPDF() {
+      window.print();
+    }
+
+    function buildPlainTextSheet() {
+      const sorted = [...project.cues].sort((a, b) => a.time - b.time);
+      const lines = sorted.map(c => `[${c.time.toFixed(1)}s] ${c.chord} (${c.degree}) | Corda ${c.string} Casa ${c.fret} — ${c.lyric || ''}`).join('\n');
+      return `${project.title}\nArtista: ${project.artist}\nTom: ${project.key} | BPM: ${project.bpm} | Afinação: ${project.tuning}\n\n=== TABLATURA DE BAIXO ===\n${generateAsciiTab()}\n\n=== CIFRAS E LETRAS ===\n${lines}\n\nGerado em BassLab Studio PWA`;
+    }
+
+    function exportTXT() {
+      const blob = new Blob([buildPlainTextSheet()], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${project.title.replace(/\s+/g, '_').toLowerCase()}.txt`;
+      a.click();
+      showToast('Arquivo .txt exportado!');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${project.title.replace(/\s+/g, '_').toLowerCase()}.json`;
+      a.click();
+      showToast('Backup .json exportado!');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.cues) throw new Error('Formato inválido');
+          project = parsed;
+          saveProject();
+          syncAllUI();
+          showToast('Projeto JSON importado com sucesso!');
+        } catch (err) {
+          showToast('Erro ao importar arquivo JSON.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function copySheetToClipboard() {
+      const text = buildPlainTextSheet();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copiado para a área de transferência!');
+      } catch (e) {
+        showToast('Não foi possível copiar.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* =====================================================================
+     * 12. INICIALIZAÇÃO GERAL
+     * ===================================================================== */
+    function syncAllUI() {
+      renderCuesTable();
+      renderExporterView();
+      updateHUD();
+      if (isDemoMode) renderDemoBackground(currentTime);
+    }
+
+    window.addEventListener('resize', () => {
+      if (isDemoMode) renderDemoBackground(currentTime);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      loadProject();
+    });
+  </script>
+</body>
+</html>
+``` 
